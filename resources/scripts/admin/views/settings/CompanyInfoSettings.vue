@@ -13,6 +13,19 @@
             @remove="onFileInputRemove"
           />
         </BaseInputGroup>
+
+        <BaseInputGroup
+          :label="$t('settings.company_info.company_stamp')"
+          :help-text="$t('settings.company_info.company_stamp_help')"
+        >
+          <BaseFileUploader
+            v-model="previewStamp"
+            base64
+            accept="image/png,image/jpeg"
+            @change="onStampInputChange"
+            @remove="onStampInputRemove"
+          />
+        </BaseInputGroup>
       </BaseInputGrid>
 
       <BaseInputGrid class="mt-5">
@@ -154,6 +167,7 @@ let isSaving = ref(false)
 const companyForm = reactive({
   name: null,
   logo: null,
+  stamp: null,
   tax_id: null,
   vat_id: null,
   address: {
@@ -180,6 +194,17 @@ const isCompanyLogoRemoved = ref(false)
 if (companyForm.logo) {
   previewLogo.value.push({
     image: companyForm.logo,
+  })
+}
+
+let previewStamp = ref([])
+let stampFileBlob = ref(null)
+let stampFileName = ref(null)
+const isCompanyStampRemoved = ref(false)
+
+if (companyForm.stamp) {
+  previewStamp.value.push({
+    image: companyForm.stamp,
   })
 }
 
@@ -217,6 +242,16 @@ function onFileInputRemove() {
   isCompanyLogoRemoved.value = true
 }
 
+function onStampInputChange(fileName, file, fileCount, fileList) {
+  stampFileName.value = fileList.name
+  stampFileBlob.value = file
+}
+
+function onStampInputRemove() {
+  stampFileBlob.value = null
+  isCompanyStampRemoved.value = true
+}
+
 async function updateCompanyData() {
   v$.value.$touch()
 
@@ -246,6 +281,25 @@ async function updateCompanyData() {
       await companyStore.updateCompanyLogo(logoData)
       logoFileBlob.value = null
       isCompanyLogoRemoved.value = false
+    }
+
+    if (stampFileBlob.value || isCompanyStampRemoved.value) {
+      let stampData = new FormData()
+
+      if (stampFileBlob.value) {
+        stampData.append(
+          'company_stamp',
+          JSON.stringify({
+            name: stampFileName.value,
+            data: stampFileBlob.value,
+          }),
+        )
+      }
+      stampData.append('is_company_stamp_removed', isCompanyStampRemoved.value)
+
+      await companyStore.updateCompanyStamp(stampData)
+      stampFileBlob.value = null
+      isCompanyStampRemoved.value = false
     }
 
     isSaving.value = false

@@ -382,6 +382,8 @@ Route::prefix('/v1')->group(function () {
 
             Route::post('/company/upload-logo', [CompanyController::class, 'uploadCompanyLogo']);
 
+            Route::post('/company/upload-stamp', [CompanyController::class, 'uploadCompanyStamp']);
+
             Route::get('/company/settings', GetCompanySettingsController::class);
 
             Route::post('/company/settings', UpdateCompanySettingsController::class);
