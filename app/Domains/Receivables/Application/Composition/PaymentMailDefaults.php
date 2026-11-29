@@ -9,7 +9,7 @@ use App\Support\SpaTranslations;
 
 /**
  * What the send payment dialog prefills, keyed the way the send endpoint takes
- * it: the configured sender, the customer's address, the translated
+ * it: the company's sender, the customer's address, the translated
  * "New Payment" subject and the company's payment mail body.
  */
 final class PaymentMailDefaults
@@ -24,7 +24,7 @@ final class PaymentMailDefaults
     public function for(Payment $payment, string $locale): array
     {
         return [
-            'from' => $this->mailConfigurator->getDefaultConfig()['from_mail'] ?? null,
+            'from' => $this->mailConfigurator->getDefaultConfig($payment->company_id)['from_mail'] ?? null,
             'to' => $payment->customer?->email,
             'cc' => null,
             'bcc' => null,
