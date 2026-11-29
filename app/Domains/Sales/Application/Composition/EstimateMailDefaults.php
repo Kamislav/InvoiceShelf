@@ -9,7 +9,7 @@ use App\Support\SpaTranslations;
 
 /**
  * What the send estimate dialog prefills, keyed the way the send endpoint takes
- * it: the configured sender, the customer's address, the translated
+ * it: the company's sender, the customer's address, the translated
  * "New Estimate" subject and the company's estimate mail body.
  */
 final class EstimateMailDefaults
@@ -24,7 +24,7 @@ final class EstimateMailDefaults
     public function for(Estimate $estimate, string $locale): array
     {
         return [
-            'from' => $this->mailConfigurator->getDefaultConfig()['from_mail'] ?? null,
+            'from' => $this->mailConfigurator->getDefaultConfig($estimate->company_id)['from_mail'] ?? null,
             'to' => $estimate->customer?->email,
             'cc' => null,
             'bcc' => null,

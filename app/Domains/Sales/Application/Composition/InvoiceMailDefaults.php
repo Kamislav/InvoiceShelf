@@ -9,7 +9,7 @@ use App\Support\SpaTranslations;
 
 /**
  * What the send invoice dialog prefills, keyed the way the send endpoint takes
- * it: the configured sender, the customer's address, the translated
+ * it: the company's sender, the customer's address, the translated
  * "New Invoice" subject and the company's invoice mail body.
  */
 final class InvoiceMailDefaults
@@ -24,7 +24,7 @@ final class InvoiceMailDefaults
     public function for(Invoice $invoice, string $locale): array
     {
         return [
-            'from' => $this->mailConfigurator->getDefaultConfig()['from_mail'] ?? null,
+            'from' => $this->mailConfigurator->getDefaultConfig($invoice->company_id)['from_mail'] ?? null,
             'to' => $invoice->customer?->email,
             'cc' => null,
             'bcc' => null,

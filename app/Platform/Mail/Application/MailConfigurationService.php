@@ -35,6 +35,11 @@ class MailConfigurationService implements MailConfigurator
 
     private const COMPANY_SCOPE = 'company';
 
+    /**
+     * The configuration a company's mail settings write to.
+     */
+    private const SNAPSHOT_KEYS = ['mail', 'services.ses', 'services.mailgun', 'services.postmark'];
+
     private const DRIVER_ORDER = [
         'sendmail',
         'smtp',
@@ -93,6 +98,13 @@ class MailConfigurationService implements MailConfigurator
         'from_mail',
     ];
 
+    /**
+     * The mail configuration as it stood before any company's was applied.
+     *
+     * @var array<string, mixed>|null
+     */
+    private ?array $globalSnapshot = null;
+
     public function getAvailableDrivers(): array
     {
         return array_values(array_filter(self::DRIVER_ORDER, fn (string $driver) => $this->isDriverAvailable($driver)));
@@ -118,8 +130,21 @@ class MailConfigurationService implements MailConfigurator
         );
     }
 
-    public function getDefaultConfig(): array
+    public function getDefaultConfig(int|string|null $companyId = null): array
     {
+        $settings = $companyId === null
+            ? []
+            : CompanySetting::getSettings(['use_custom_mail_config', 'company_from_name', 'company_from_mail'], $companyId)->all();
+
+        // The company's own sender goes with its own transport: the address
+        // that transport is set up to send as.
+        if (($settings['use_custom_mail_config'] ?? 'NO') === 'YES' && filled($settings['company_from_mail'] ?? null)) {
+            return [
+                'from_name' => $settings['company_from_name'] ?? $this->getDefaultValue('from_name'),
+                'from_mail' => $settings['company_from_mail'],
+            ];
+        }
+
         return [
             'from_name' => $this->getDefaultValue('from_name'),
             'from_mail' => $this->getDefaultValue('from_mail'),
@@ -166,10 +191,14 @@ class MailConfigurationService implements MailConfigurator
         $settings = Setting::getSettings($this->getGlobalSettingKeys())->all();
 
         $this->applyStoredSettings($settings, self::GLOBAL_SCOPE);
+
+        $this->globalSnapshot = null;
     }
 
     public function applyCompanyConfig(int|string $companyId): void
     {
+        $this->restoreGlobalConfig();
+
         $settings = CompanySetting::getSettings($this->getCompanySettingKeys(), $companyId)->all();
         $ownTransport = ($settings['use_custom_mail_config'] ?? 'NO') === 'YES';
 
@@ -182,6 +211,31 @@ class MailConfigurationService implements MailConfigurator
         }
 
         $this->applyStoredSettings($settings, self::COMPANY_SCOPE);
+    }
+
+    /**
+     * Put the mail configuration back as it stood before any company's was
+     * applied, so one company's transport and sender never carry over to the
+     * next company mailed for in the same process, as the reminder run does
+     * for every company in turn. The first call takes the snapshot.
+     */
+    private function restoreGlobalConfig(): void
+    {
+        if ($this->globalSnapshot === null) {
+            $this->globalSnapshot = collect(self::SNAPSHOT_KEYS)
+                ->mapWithKeys(fn (string $key): array => [$key => config($key)])
+                ->all();
+
+            return;
+        }
+
+        foreach ($this->globalSnapshot as $key => $value) {
+            Config::set($key, $value);
+        }
+
+        foreach (array_keys(config('mail.mailers', [])) as $mailer) {
+            Mail::purge($mailer);
+        }
     }
 
     /**
