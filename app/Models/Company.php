@@ -62,6 +62,33 @@ class Company extends Model implements HasMedia
         return null;
     }
 
+    /**
+     * Where the stamp image lives (the stamp and signature printed by invoice
+     * templates that have a place for one), with the same path-or-address
+     * split as getLogoPathAttribute().
+     */
+    public function getStampPathAttribute()
+    {
+        $stamp = $this->getMedia('stamp')->first();
+
+        if (! $stamp) {
+            return null;
+        }
+
+        return FileDisk::whereSetAsDefault(true)->first()->isSystem()
+            ? $stamp->getPath()
+            : $stamp->getFullUrl();
+    }
+
+    /**
+     * Publicly reachable address of the stamp image, null when none is
+     * attached.
+     */
+    public function getStampAttribute()
+    {
+        return $this->getMedia('stamp')->first()?->getFullUrl();
+    }
+
     public function customers(): HasMany
     {
         return $this->hasMany(Customer::class);

@@ -604,6 +604,7 @@ class Invoice extends Model implements HasMedia
             'billing_address' => $this->getCustomerBillingAddress(),
             'notes' => $this->getNotes(),
             'logo' => $logo ?? null,
+            'stamp' => $company->stamp_path,
             'taxes' => $taxes,
         ]);
 
