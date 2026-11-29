@@ -6,6 +6,7 @@ import NumberCustomizer from './NumberCustomizer.vue'
 import InvoicesTabDueDate from './InvoicesTabDueDate.vue'
 import InvoicesTabPaymentLink from './InvoicesTabPaymentLink.vue'
 import InvoicesTabRetrospective from './InvoicesTabRetrospective.vue'
+import InvoicesTabVatPayer from './InvoicesTabVatPayer.vue'
 import InvoicesTabDefaultFormats from './InvoicesTabDefaultFormats.vue'
 
 interface Utils {
@@ -68,6 +69,10 @@ const sendAsAttachmentField = computed<boolean>({
   <BaseDivider class="mt-6 mb-2" />
 
   <InvoicesTabRetrospective />
+
+  <BaseDivider class="mt-6 mb-2" />
+
+  <InvoicesTabVatPayer />
 
   <BaseDivider class="mt-6 mb-2" />
 

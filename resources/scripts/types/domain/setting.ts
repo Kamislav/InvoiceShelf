@@ -48,6 +48,7 @@ export interface CompanySettingsMap {
   estimate_email_attachment: 'YES' | 'NO'
   payment_email_attachment: 'YES' | 'NO'
   retrospective_edits: string
+  invoice_vat_payer: 'auto' | 'YES' | 'NO'
   invoice_set_due_date_automatically: 'YES' | 'NO'
   invoice_due_date_days: string
   estimate_set_expiry_date_automatically: 'YES' | 'NO'

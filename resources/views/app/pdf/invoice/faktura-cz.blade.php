@@ -1,5 +1,10 @@
 {{--
-    Šablona "faktura-cz": česká faktura pro neplátce DPH (vzhled podle faktur z ABRA FlexiBee).
+    Šablona "faktura-cz": česká faktura pro neplátce i plátce DPH (vzhled podle faktur z ABRA FlexiBee).
+
+    Neplátce / plátce DPH: Nastavení → Přizpůsobení → Faktury → Plátce DPH. Automaticky (výchozí) se faktura
+    vytiskne jako daňový doklad, když nese nějakou daň (daně položek, nebo daně faktury, podle nastavení
+    „daň za položku“); jinak jako faktura neplátce. Daňový doklad (§ 29 zákona o DPH) má DIČ obou stran,
+    DUZP, u položek cenu za MJ bez DPH, sazbu, základ a daň a rekapitulaci DPH podle sazeb.
 
     Data:
     - Dodavatel: název, IČ (tax_id), DIČ (vat_id), adresa, telefon a web z Nastavení → Firma.
@@ -10,7 +15,8 @@
         CUSTOM_INVOICE_VARIABILNI_SYMBOL (prázdné = číslice z čísla faktury),
         CUSTOM_INVOICE_KONSTANTNI_SYMBOL, CUSTOM_INVOICE_SPECIFICKY_SYMBOL,
         CUSTOM_INVOICE_FORMA_UHRADY, CUSTOM_INVOICE_ZPUSOB_DOPRAVY, CUSTOM_INVOICE_CISLO_SMLOUVY,
-        CUSTOM_INVOICE_ZAKAZKA, CUSTOM_INVOICE_MISTO_URCENI
+        CUSTOM_INVOICE_ZAKAZKA, CUSTOM_INVOICE_MISTO_URCENI,
+        CUSTOM_INVOICE_DUZP (datum uskutečnění zdanitelného plnění, typ Datum; prázdné = datum vystavení)
     - IČ odběratele: vlastní pole zákazníka CUSTOM_CUSTOMER_IC (jinak se odvodí z DIČ CZxxxxxxxx).
     - QR Platba se vytiskne, když je vyplněný IBAN, měna je CZK nebo EUR a zbývá něco uhradit.
 --}}
@@ -148,6 +154,17 @@
     } catch (\Throwable $e) { }
 
     $showDiscount = $invoice->discount_per_item === 'YES' && $invoice->items->contains(fn ($i) => (float) $i->discount_val > 0);
+
+    // Plátce DPH: daňový doklad s rozpisem DPH (viz hlavička šablony).
+    $vatInvoice = \App\Domains\Sales\Application\InvoiceVatSummary::isVatInvoice($invoice);
+    $vat = $vatInvoice ? \App\Domains\Sales\Application\InvoiceVatSummary::summarize($invoice) : null;
+    $rate = fn ($r) => $r === null ? '–' : str_replace('.', ',', $r).(is_numeric($r) ? ' %' : '');
+    $duzp = $invoice->formattedInvoiceDate;
+    if ($vatInvoice && ($duzpRaw = $inv('CUSTOM_INVOICE_DUZP')) !== '') {
+        try {
+            $duzp = \Carbon\Carbon::parse($duzpRaw)->format(\App\Domains\Accounts\Models\CompanySetting::getSetting('carbon_date_format', $invoice->company_id) ?: 'd.m.Y');
+        } catch (\Throwable $e) { $duzp = $duzpRaw; }
+    }
 @endphp
 <!DOCTYPE html>
 <html lang="cs">
@@ -192,6 +209,10 @@
         .items .sep td { border-bottom: 0.4pt solid #888; padding: 0; height: 2pt; }
         .desc { color: #333; font-size: 6.6pt; }
 
+        .vat-recap th { font-weight: bold; text-align: right; padding: 0 0 2pt 14pt; border-bottom: 0.6pt solid #141c33; color: #141c33; }
+        .vat-recap td { padding: 1.5pt 0 0 14pt; }
+        .vat-recap td:first-child, .vat-recap th:first-child { padding-left: 4pt; }
+
         .totals { border-collapse: collapse; }
         .totals td { border: 0.6pt solid #2b3346; padding: 4pt 4pt; }
         .totals .big { font-size: 12pt; font-weight: bold; color: #141c33; }
@@ -222,7 +243,7 @@
 
     <table class="title"><tr>
         @if ($logoSrc)<td class="logo"><img src="{{ $logoSrc }}" alt="Logo"></td>@endif
-        <td>Faktura</td>
+        <td>{{ $vatInvoice ? 'Faktura - daňový doklad' : 'Faktura' }}</td>
         <td class="r num">{{ $invoice->invoice_number }}</td>
     </tr></table>
 
@@ -310,6 +331,7 @@
             <td>
                 <table class="kv" style="margin-left: auto;">
                     <tr><td class="r" style="padding-right: 6pt;">Vystaveno:</td><td style="padding: 0 6pt;">{{ $invoice->formattedInvoiceDate }}</td></tr>
+                    @if ($vatInvoice)<tr><td class="r" style="padding-right: 6pt;">Datum zdan. plnění:</td><td style="padding: 0 6pt;">{{ $duzp }}</td></tr>@endif
                     <tr><td class="r" style="padding-right: 6pt;">Datum splatnosti:</td><td><span class="boxed">{{ $invoice->formattedDueDate }}</span></td></tr>
                 </table>
             </td>
@@ -317,6 +339,45 @@
     </table>
 
     {{-- Položky --}}
+    @if ($vatInvoice)
+    @php $cols = $showDiscount ? 8 : 7; @endphp
+    <table class="items">
+        <thead>
+            <tr>
+                <th width="{{ $showDiscount ? 19 : 24 }}%">Označení dodávky</th>
+                <th width="12%" class="r" style="text-align: right; padding-right: 8pt;">Množství&nbsp;&nbsp;MJ</th>
+                <th width="14%" style="text-align: right;">Cena/MJ bez DPH</th>
+                @if ($showDiscount)<th width="8%" style="text-align: right;">Sleva</th>@endif
+                <th width="7%" style="text-align: right;">Sazba</th>
+                <th width="13%" style="text-align: right;">Základ</th>
+                <th width="12%" style="text-align: right;">DPH [{{ $curSym }}]</th>
+                <th style="text-align: right;">Celkem s DPH [{{ $curSym }}]</th>
+            </tr>
+        </thead>
+        <tbody>
+        @foreach ($vat['lines'] as $line)
+            @php $item = $line['item']; @endphp
+            <tr class="{{ $loop->first ? 'first' : '' }}">
+                <td colspan="{{ $cols }}">{{ $item->name }}@if ($item->description)<br><span class="desc">{!! nl2br(e($item->description)) !!}</span>@endif</td>
+            </tr>
+            <tr>
+                <td></td>
+                <td class="r" style="padding-right: 8pt;">{{ $qty($item->quantity) }}@if ($item->unit_name) {{ $item->unit_name }}@else &nbsp;&nbsp;&nbsp;&nbsp;@endif</td>
+                <td class="r">{{ $money($line['unit_price']) }}</td>
+                @if ($showDiscount)
+                    @php $base = (float) $item->price * (float) $item->quantity; $pct = $base > 0 ? round($item->discount_val / $base * 100, 2) : 0; @endphp
+                    <td class="r">@if ($item->discount_type === 'percentage'){{ rtrim(rtrim(number_format($pct, 2, ',', ''), '0'), ',') }} % @else {{ $money($item->discount_val) }} @endif</td>
+                @endif
+                <td class="r">{{ $rate($line['rate']) }}</td>
+                <td class="r">{{ $money($line['base']) }}</td>
+                <td class="r">{{ $money($line['vat']) }}</td>
+                <td class="r">{{ $money($line['total']) }}</td>
+            </tr>
+        @endforeach
+            <tr class="sep"><td colspan="{{ $cols }}"></td></tr>
+        </tbody>
+    </table>
+    @else
     <table class="items">
         <thead>
             <tr>
@@ -347,11 +408,28 @@
         </tbody>
     </table>
 
-    @if ($supDic === '')<div style="margin: 16pt 0 0 4pt;">Nejsem plátce DPH.</div>@endif
+    @endif
+
+    @unless ($vatInvoice)
+        <div style="margin: 16pt 0 0 4pt;">Nejsem plátce DPH.</div>
+    @endunless
 
     <table width="100%" style="margin-top: 10pt; page-break-inside: avoid;">
         <tr>
             <td width="58%">
+                @if ($vatInvoice)
+                    <table class="vat-recap" style="margin-right: 14pt;">
+                        <tr><th style="text-align: left;">Rekapitulace DPH [{{ $curSym }}]</th><th>Základ</th><th>DPH</th><th>Celkem</th></tr>
+                        @foreach ($vat['rates'] as $row)
+                            <tr>
+                                <td>{{ $row['rate'] === null ? 'Bez DPH' : 'Sazba '.$rate($row['rate']) }}</td>
+                                <td class="r">{{ $money($row['base']) }}</td>
+                                <td class="r">{{ $money($row['vat']) }}</td>
+                                <td class="r">{{ $money($row['total']) }}</td>
+                            </tr>
+                        @endforeach
+                    </table>
+                @endif
                 @if ($notes)
                     <div class="notes">{!! $notes !!}</div>
                 @endif
@@ -359,8 +437,12 @@
             <td>
                 <table class="totals" width="100%">
                     @if ((int) $invoice->discount_val > 0)
-                        <tr><td>Mezisoučet</td><td class="r">{{ $money($invoice->sub_total) }}</td></tr>
+                        @unless ($vatInvoice)<tr><td>Mezisoučet</td><td class="r">{{ $money($invoice->sub_total) }}</td></tr>@endunless
                         <tr><td>Sleva @if ($invoice->discount_type === 'percentage')({{ rtrim(rtrim(number_format((float) $invoice->discount, 2, ',', ''), '0'), ',') }} %)@endif</td><td class="r">-{{ $money($invoice->discount_val) }}</td></tr>
+                    @endif
+                    @if ($vatInvoice)
+                        <tr><td>Celkem bez DPH</td><td class="r">{{ $money($vat['base']) }}</td></tr>
+                        <tr><td>DPH</td><td class="r">{{ $money($vat['vat']) }}</td></tr>
                     @endif
                     <tr><td>Celkem k úhradě</td><td class="r b" style="width: 45%;">{{ $money($invoice->total) }}</td></tr>
                     <tr><td>Zálohy</td><td class="r b">{{ $money($paid) }}</td></tr>

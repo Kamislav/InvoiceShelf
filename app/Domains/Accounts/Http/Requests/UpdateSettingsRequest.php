@@ -4,6 +4,7 @@ namespace App\Domains\Accounts\Http\Requests;
 
 use App\Domains\Accounts\Application\MemberVisibleSettings;
 use App\Domains\Sales\Application\InvoicePaymentLinks;
+use App\Domains\Sales\Application\InvoiceVatSummary;
 use App\Rules\PaymentLink;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
@@ -49,6 +50,7 @@ class UpdateSettingsRequest extends FormRequest
             ],
             'settings.'.InvoicePaymentLinks::SETTING => ['nullable', 'string', 'max:'.InvoicePaymentLinks::MAX_LENGTH, new PaymentLink],
             'settings.'.InvoicePaymentLinks::QR_SETTING => ['sometimes', Rule::in(['YES', 'NO'])],
+            'settings.'.InvoiceVatSummary::SETTING => ['sometimes', Rule::in([InvoiceVatSummary::AUTO, InvoiceVatSummary::YES, InvoiceVatSummary::NO])],
         ];
     }
 
@@ -60,6 +62,7 @@ class UpdateSettingsRequest extends FormRequest
         return [
             'settings.'.InvoicePaymentLinks::SETTING => 'payment link',
             'settings.'.InvoicePaymentLinks::QR_SETTING => 'QR code setting',
+            'settings.'.InvoiceVatSummary::SETTING => 'VAT payer setting',
         ];
     }
 
