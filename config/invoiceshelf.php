@@ -297,6 +297,16 @@ return [
             'model' => '',
         ],
         [
+            'title' => 'settings.mail.company_mail_config',
+            'group' => '',
+            'name' => 'Company Mail Configuration',
+            'link' => '/admin/settings/company-mail-configuration',
+            'icon' => 'EnvelopeIcon',
+            'owner_only' => true,
+            'ability' => '',
+            'model' => '',
+        ],
+        [
             'title' => 'settings.menu_title.file_disk',
             'group' => '',
             'name' => 'File Disk',

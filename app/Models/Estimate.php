@@ -5,6 +5,7 @@ namespace App\Models;
 use App;
 use App\Facades\PDF;
 use App\Mail\SendEstimateMail;
+use App\Services\CompanyMailConfigService;
 use App\Services\SerialNumberFormatter;
 use App\Space\PdfTemplateUtils;
 use App\Support\DocumentTotals;
@@ -381,6 +382,8 @@ class Estimate extends Model implements HasMedia
             $this->status = Estimate::STATUS_SENT;
             $this->save();
         }
+
+        app(CompanyMailConfigService::class)->apply($this->company_id);
 
         $mail = \Mail::to($data['to']);
         if (! empty($data['cc'])) {

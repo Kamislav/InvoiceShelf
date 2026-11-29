@@ -49,6 +49,8 @@ const ExchangeRateSetting = () =>
   import('@/scripts/admin/views/settings/ExchangeRateProviderSetting.vue')
 const MailConfig = () =>
   import('@/scripts/admin/views/settings/MailConfigSetting.vue')
+const CompanyMailConfig = () =>
+  import('@/scripts/admin/views/settings/CompanyMailConfigSetting.vue')
 const FileDisk = () =>
   import('@/scripts/admin/views/settings/FileDiskSetting.vue')
 const Backup = () => import('@/scripts/admin/views/settings/BackupSetting.vue')
@@ -310,6 +312,12 @@ export default [
             name: 'mailconfig',
             meta: { isOwner: true },
             component: MailConfig,
+          },
+          {
+            path: 'company-mail-configuration',
+            name: 'companymailconfig',
+            meta: { isOwner: true },
+            component: CompanyMailConfig,
           },
           {
             path: 'file-disk',
