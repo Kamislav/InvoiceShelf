@@ -5,6 +5,7 @@ namespace App\Models;
 use App;
 use App\Facades\PDF;
 use App\Mail\SendInvoiceMail;
+use App\Services\CompanyMailConfigService;
 use App\Services\SerialNumberFormatter;
 use App\Space\PdfTemplateUtils;
 use App\Support\DocumentTotals;
@@ -479,6 +480,8 @@ class Invoice extends Model implements HasMedia
     public function send($data)
     {
         $data = $this->sendInvoiceData($data);
+
+        app(CompanyMailConfigService::class)->apply($this->company_id);
 
         $mail = \Mail::to($data['to']);
         if (! empty($data['cc'])) {

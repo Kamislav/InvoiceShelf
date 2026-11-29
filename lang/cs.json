@@ -910,7 +910,13 @@
       "from_name": "Jméno odesílatele",
       "from_mail": "Z e-mailové adresy",
       "encryption": "Šifrování e-mailu",
-      "mail_config_desc": "Níže je uveden formulář pro konfiguraci e-mailového ovladače pro odesílání e-mailů z aplikace. Můžete také nakonfigurovat poskytovatele třetích stran, jako je Sendgrid, SES atd."
+      "mail_config_desc": "Níže je uveden formulář pro konfiguraci e-mailového ovladače pro odesílání e-mailů z aplikace. Můžete také nakonfigurovat poskytovatele třetích stran, jako je Sendgrid, SES atd.",
+      "company_mail_config": "Konfigurace e-mailu firmy",
+      "company_mail_config_desc": "Faktury, nabídky a potvrzení plateb této firmy se budou odesílat přes její vlastní poštovní server a odesílatele místo globální konfigurace e-mailu.",
+      "use_custom_mail_config": "Použít vlastní konfiguraci e-mailu",
+      "use_custom_mail_config_desc": "Zapněte pro nastavení vlastního ovladače, jména a adresy odesílatele této firmy.",
+      "using_global_mail_config": "Tato firma odesílá přes globální konfiguraci e-mailu.",
+      "company_mail_config_updated": "Konfigurace e-mailu firmy uložena"
     },
     "pdf": {
       "title": "Nastavení PDF",

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Jobs\GeneratePaymentPdfJob;
 use App\Mail\SendPaymentMail;
+use App\Services\CompanyMailConfigService;
 use App\Services\SerialNumberFormatter;
 use App\Support\MoneyConversion;
 use App\Support\PublicToken;
@@ -145,6 +146,8 @@ class Payment extends Model implements HasMedia
     public function send($data)
     {
         $data = $this->sendPaymentData($data);
+
+        app(CompanyMailConfigService::class)->apply($this->company_id);
 
         $mail = \Mail::to($data['to']);
         if (! empty($data['cc'])) {

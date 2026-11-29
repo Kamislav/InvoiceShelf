@@ -10,6 +10,7 @@ use App\Models\CompanySetting;
 use App\Models\Currency;
 use App\Models\Module;
 use App\Models\Setting;
+use App\Services\CompanyMailConfigService;
 use App\Traits\GeneratesMenuTrait;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -41,7 +42,10 @@ class BootstrapController extends Controller
             $current_company = $current_user->companies()->first();
         }
 
-        $current_company_settings = CompanySetting::getAllSettings($current_company->id);
+        // The company's own mail configuration can hold credentials; only
+        // its owner reads it, from the mail settings page.
+        $current_company_settings = CompanySetting::getAllSettings($current_company->id)
+            ->except(CompanyMailConfigService::SETTING_KEYS);
 
         $current_company_currency = $current_company_settings->has('currency')
             ? Currency::find($current_company_settings->get('currency'))

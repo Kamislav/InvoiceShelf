@@ -19,6 +19,7 @@ use App\Policies\ReportPolicy;
 use App\Policies\RolePolicy;
 use App\Policies\SettingsPolicy;
 use App\Policies\UserPolicy;
+use App\Services\CompanyMailConfigService;
 use App\Space\InstallUtils;
 use Gate;
 use Illuminate\Support\Facades\Broadcast;
@@ -79,6 +80,10 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         BouncerModels::scope(new DefaultScope);
+
+        // One per process: it remembers the global mail configuration from
+        // before the first company's was applied.
+        $this->app->singleton(CompanyMailConfigService::class);
     }
 
     public function addMenus()

@@ -71,6 +71,7 @@ use App\Http\Controllers\V1\Admin\Role\AbilitiesController;
 use App\Http\Controllers\V1\Admin\Role\RolesController;
 use App\Http\Controllers\V1\Admin\Settings\CompanyController;
 use App\Http\Controllers\V1\Admin\Settings\CompanyCurrencyCheckTransactionsController;
+use App\Http\Controllers\V1\Admin\Settings\CompanyMailConfigurationController;
 use App\Http\Controllers\V1\Admin\Settings\DiskController;
 use App\Http\Controllers\V1\Admin\Settings\GetCompanyMailConfigurationController;
 use App\Http\Controllers\V1\Admin\Settings\GetCompanySettingsController;
@@ -404,6 +405,12 @@ Route::prefix('/v1')->group(function () {
             Route::post('/mail/test', [MailConfigurationController::class, 'testEmailConfig']);
 
             Route::get('/company/mail/config', GetCompanyMailConfigurationController::class);
+
+            Route::get('/company/mail/company-config', [CompanyMailConfigurationController::class, 'getMailConfig']);
+
+            Route::post('/company/mail/company-config', [CompanyMailConfigurationController::class, 'saveMailConfig']);
+
+            Route::post('/company/mail/company-test', [CompanyMailConfigurationController::class, 'testMailConfig']);
 
             // PDF Generation
             // ----------------------------------

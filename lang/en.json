@@ -914,7 +914,13 @@
       "from_name": "From Mail Name",
       "from_mail": "From Mail Address",
       "encryption": "Mail Encryption",
-      "mail_config_desc": "Below is the form for Configuring Email driver for sending emails from the app. You can also configure third party providers like Sendgrid, SES etc."
+      "mail_config_desc": "Below is the form for Configuring Email driver for sending emails from the app. You can also configure third party providers like Sendgrid, SES etc.",
+      "company_mail_config": "Company Mail Configuration",
+      "company_mail_config_desc": "Send this company's invoices, estimates and payment receipts through its own mail server and sender instead of the global mail configuration.",
+      "use_custom_mail_config": "Use own mail configuration",
+      "use_custom_mail_config_desc": "Turn on to set this company's own mail driver, sender name and address.",
+      "using_global_mail_config": "This company sends with the global mail configuration.",
+      "company_mail_config_updated": "Company mail configuration saved"
     },
     "pdf": {
       "title": "PDF Setting",
