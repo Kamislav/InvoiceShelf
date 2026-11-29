@@ -1060,7 +1060,12 @@
         "disable_on_invoice_partial_paid": "Disable after partial payment is recorded",
         "disable_on_invoice_paid": "Disable after full payment is recorded",
         "disable_on_invoice_sent": "Disable after invoice is sent",
-        "retrospective_edits_description": " Based on your country's laws or your preference, you can restrict users from editing finalised invoices."
+        "retrospective_edits_description": " Based on your country's laws or your preference, you can restrict users from editing finalised invoices.",
+        "vat_payer": "VAT payer",
+        "vat_payer_description": "Invoice templates that can print a VAT invoice (tax document), such as faktura-cz, use this to choose between the VAT payer and non-payer layout.",
+        "vat_payer_auto": "Automatic: VAT invoice when the invoice carries any tax",
+        "vat_payer_yes": "Always print a VAT invoice (VAT payer)",
+        "vat_payer_no": "Never print a VAT invoice (not a VAT payer)"
       },
       "estimates": {
         "title": "Estimates",

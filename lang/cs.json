@@ -1056,7 +1056,12 @@
         "disable_on_invoice_partial_paid": "Zakázat po zaznamenání částečné platby",
         "disable_on_invoice_paid": "Vypnout po zaplacení plné platby",
         "disable_on_invoice_sent": "Vypnout po odeslání faktury",
-        "retrospective_edits_description": " Na základě zákonů vaší země nebo vašich preferencí můžete uživatelům bránit v úpravě dokončených faktur."
+        "retrospective_edits_description": " Na základě zákonů vaší země nebo vašich preferencí můžete uživatelům bránit v úpravě dokončených faktur.",
+        "vat_payer": "Plátce DPH",
+        "vat_payer_description": "Šablony faktur, které umí vytisknout daňový doklad (např. faktura-cz), podle tohoto nastavení volí vzhled pro plátce nebo neplátce DPH.",
+        "vat_payer_auto": "Automaticky: daňový doklad, když faktura nese nějakou daň",
+        "vat_payer_yes": "Vždy daňový doklad (plátce DPH)",
+        "vat_payer_no": "Nikdy daňový doklad (neplátce DPH)"
       },
       "estimates": {
         "title": "Odhady",
