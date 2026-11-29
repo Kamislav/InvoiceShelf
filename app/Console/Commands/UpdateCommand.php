@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Space\InstallUtils;
 use App\Space\Updater;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\File;
@@ -102,7 +103,7 @@ class UpdateCommand extends Command
 
     public function getInstalledVersion()
     {
-        return preg_replace('~[\r\n]+~', '', File::get(base_path('version.md')));
+        return InstallUtils::getCurrentVersion();
     }
 
     public function getLatestVersionResponse()

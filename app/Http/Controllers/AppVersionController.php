@@ -3,9 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Models\Setting;
+use App\Space\InstallUtils;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\File;
 
 class AppVersionController extends Controller
 {
@@ -16,7 +16,7 @@ class AppVersionController extends Controller
      */
     public function __invoke(Request $request)
     {
-        $version = preg_replace('~[\r\n]+~', '', File::get(base_path('version.md')));
+        $version = InstallUtils::getCurrentVersion();
 
         $channel = Setting::getSetting('updater_channel');
         if (is_null($channel)) {

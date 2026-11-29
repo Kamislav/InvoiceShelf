@@ -11,7 +11,16 @@ trait SiteApi
 {
     protected static function getRemote($url, $data = [], $token = null)
     {
-        $client = new Client(['verify' => false, 'base_uri' => config('invoiceshelf.base_url').'/']);
+        $options = [
+            'verify' => false,
+            'base_uri' => config('invoiceshelf.base_url').'/',
+        ];
+
+        if ($handler = config('invoiceshelf.guzzle_handler')) {
+            $options['handler'] = $handler;
+        }
+
+        $client = new Client($options);
 
         $headers['headers'] = [
             'Accept' => 'application/json',
