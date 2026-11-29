@@ -43,6 +43,11 @@ export const companyService = {
     return data
   },
 
+  async uploadStamp(payload: FormData): Promise<ApiResponse<Company>> {
+    const { data } = await client.post(API.COMPANY_UPLOAD_STAMP, payload)
+    return data
+  },
+
   async getSettings(settings?: string[]): Promise<Record<string, string>> {
     const { data } = await client.get(API.COMPANY_SETTINGS, {
       params: { settings },

@@ -336,6 +336,8 @@ class InvoiceService implements InvoicePdfDataProvider
             'billing_address' => $invoice->getCustomerBillingAddress(),
             'notes' => $invoice->getNotes(),
             'logo' => $logo ?? null,
+            // The company's stamp and signature, for templates with a place for it.
+            'stamp' => $company->stamp_path,
             'taxes' => $taxes,
             'payment_link' => $paymentLink === null ? null : [
                 'url' => $paymentLink,

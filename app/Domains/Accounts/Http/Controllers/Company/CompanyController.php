@@ -4,8 +4,10 @@ namespace App\Domains\Accounts\Http\Controllers\Company;
 
 use App\Domains\Accounts\Contracts\CompanyAddressWriter;
 use App\Domains\Accounts\Contracts\CompanyLogoManager;
+use App\Domains\Accounts\Contracts\CompanyStampManager;
 use App\Domains\Accounts\Http\Requests\CompanyLogoRequest;
 use App\Domains\Accounts\Http\Requests\CompanyRequest;
+use App\Domains\Accounts\Http\Requests\CompanyStampRequest;
 use App\Domains\Accounts\Http\Resources\CompanyResource;
 use App\Domains\Accounts\Models\Company;
 use App\Domains\Metadata\Contracts\CustomFieldValueWriter;
@@ -25,6 +27,7 @@ class CompanyController extends Controller
     public function __construct(
         private readonly CompanyAddressWriter $companyAddressWriter,
         private readonly CompanyLogoManager $companyLogoManager,
+        private readonly CompanyStampManager $companyStampManager,
         private readonly CustomFieldValueWriter $customFieldValueWriter,
     ) {}
 
@@ -72,7 +75,7 @@ class CompanyController extends Controller
 
         $this->authorize('manage company', $company);
 
-        if ($this->removalRequested($request)) {
+        if ($this->removalRequested($request, 'is_company_logo_removed')) {
             $this->companyLogoManager->clear($company);
         }
 
@@ -80,6 +83,31 @@ class CompanyController extends Controller
 
         if ($envelope) {
             $this->companyLogoManager->replaceBase64($company, $envelope->data, $envelope->name);
+        }
+
+        return response()->json([
+            'success' => true,
+        ]);
+    }
+
+    /**
+     * Replace or drop the company stamp, with the same two switches in the
+     * same order as uploadCompanyLogo().
+     */
+    public function uploadCompanyStamp(CompanyStampRequest $request)
+    {
+        $company = $this->companyFromHeader($request);
+
+        $this->authorize('manage company', $company);
+
+        if ($this->removalRequested($request, 'is_company_stamp_removed')) {
+            $this->companyStampManager->clear($company);
+        }
+
+        $envelope = json_decode((string) $request->input('company_stamp'));
+
+        if ($envelope) {
+            $this->companyStampManager->replaceBase64($company, $envelope->data, $envelope->name);
         }
 
         return response()->json([
@@ -98,14 +126,14 @@ class CompanyController extends Controller
     }
 
     /**
-     * Whether the caller asked for the current logo to be dropped.
+     * Whether the caller asked for the current logo or stamp to be dropped.
      *
      * Present-and-not-null, then cast to a boolean: `"0"` and the empty string
      * read as no, but the string `"false"` reads as yes. Kept as it stands.
      */
-    private function removalRequested(Request $request): bool
+    private function removalRequested(Request $request, string $key): bool
     {
-        $flag = $request->input('is_company_logo_removed');
+        $flag = $request->input($key);
 
         return $flag !== null && (bool) $flag;
     }

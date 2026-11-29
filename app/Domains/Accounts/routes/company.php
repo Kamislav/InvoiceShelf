@@ -32,6 +32,7 @@ Route::controller(CompanyController::class)->group(function (): void {
     // The company record itself; its settings are handled separately below.
     Route::put('company', 'updateCompany');
     Route::post('company/upload-logo', 'uploadCompanyLogo');
+    Route::post('company/upload-stamp', 'uploadCompanyStamp');
 });
 Route::get('/company/settings', [CompanySettingsController::class, 'show']);
 Route::post('/company/settings', [CompanySettingsController::class, 'update']);

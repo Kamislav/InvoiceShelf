@@ -65,11 +65,14 @@ class Company extends Model implements HasMedia
     protected $appends = ['logo', 'logo_path'];
 
     /**
-     * A company keeps a single branding image on the public disk.
+     * A company keeps a single branding image and a single stamp image (the
+     * stamp and signature printed by templates that have a place for one),
+     * both on the public disk.
      */
     public function registerMediaCollections(): void
     {
         $this->addMediaCollection('logo')->useDisk('public')->singleFile();
+        $this->addMediaCollection('stamp')->useDisk('public')->singleFile();
     }
 
     /*
@@ -274,6 +277,32 @@ class Company extends Model implements HasMedia
         }
 
         return $isSystem ? $logo->getPath() : $logo->getFullUrl();
+    }
+
+    /**
+     * Publicly reachable address of the stamp image, null when none is
+     * attached.
+     */
+    public function getStampAttribute()
+    {
+        return $this->getMedia('stamp')->first()?->getFullUrl();
+    }
+
+    /**
+     * Where the stamp image lives, with the same path-or-address split as
+     * getLogoPathAttribute().
+     */
+    public function getStampPathAttribute()
+    {
+        $stamp = $this->getMedia('stamp')->first();
+
+        if (! $stamp) {
+            return null;
+        }
+
+        return FileDisk::query()->where('set_as_default', true)->first()->isSystem()
+            ? $stamp->getPath()
+            : $stamp->getFullUrl();
     }
 
     /*

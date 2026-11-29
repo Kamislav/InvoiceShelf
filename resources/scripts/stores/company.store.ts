@@ -109,6 +109,15 @@ export const useCompanyStore = defineStore('company', () => {
     }
   }
 
+  async function updateCompanyStamp(data: FormData): Promise<ApiResponse<Company>> {
+    try {
+      return await companyService.uploadStamp(data)
+    } catch (err: unknown) {
+      handleApiError(err)
+      throw err
+    }
+  }
+
   async function addNewCompany(data: CreateCompanyPayload): Promise<ApiResponse<Company>> {
     try {
       const response = await companyService.create(data)
@@ -204,6 +213,7 @@ export const useCompanyStore = defineStore('company', () => {
     fetchBasicMailConfig,
     updateCompany,
     updateCompanyLogo,
+    updateCompanyStamp,
     addNewCompany,
     fetchCompany,
     fetchUserCompanies,

@@ -10,6 +10,7 @@ export interface Company {
   tax_id: string | null
   logo: string | null
   logo_path: string | null
+  stamp: string | null
   unique_hash: string
   owner_id: number
   slug: string

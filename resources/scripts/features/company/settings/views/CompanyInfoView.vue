@@ -13,6 +13,7 @@ import { useModalStore } from '../../../../stores/modal.store'
 interface CompanyFormData {
   name: string | null
   logo: string | null
+  stamp: string | null
   tax_id: string | null
   vat_id: string | null
   address: {
@@ -41,6 +42,7 @@ const isSaving = ref<boolean>(false)
 const companyForm = reactive<CompanyFormData>({
   name: companyStore.selectedCompany?.name ?? null,
   logo: companyStore.selectedCompany?.logo ?? null,
+  stamp: companyStore.selectedCompany?.stamp ?? null,
   tax_id: companyStore.selectedCompany?.tax_id ?? null,
   vat_id: companyStore.selectedCompany?.vat_id ?? null,
   address: {
@@ -81,6 +83,15 @@ if (companyForm.logo) {
   previewLogo.value.push({ image: companyForm.logo })
 }
 
+const previewStamp = ref<FilePreview[]>([])
+const stampFileBlob = ref<string | null>(null)
+const stampFileName = ref<string | null>(null)
+const isCompanyStampRemoved = ref<boolean>(false)
+
+if (companyForm.stamp) {
+  previewStamp.value.push({ image: companyForm.stamp })
+}
+
 const rules = computed(() => ({
   name: {
     required: helpers.withMessage(t('validation.required'), required),
@@ -113,6 +124,21 @@ function onFileInputChange(
 function onFileInputRemove(): void {
   logoFileBlob.value = null
   isCompanyLogoRemoved.value = true
+}
+
+function onStampInputChange(
+  _fileName: string,
+  file: string,
+  _fileCount: number,
+  fileList: { name: string }
+): void {
+  stampFileName.value = fileList.name
+  stampFileBlob.value = file
+}
+
+function onStampInputRemove(): void {
+  stampFileBlob.value = null
+  isCompanyStampRemoved.value = true
 }
 
 async function updateCompanyData(): Promise<void> {
@@ -148,6 +174,25 @@ async function updateCompanyData(): Promise<void> {
       logoFileBlob.value = null
       isCompanyLogoRemoved.value = false
     }
+
+    if (stampFileBlob.value || isCompanyStampRemoved.value) {
+      const stampData = new FormData()
+
+      if (stampFileBlob.value) {
+        stampData.append(
+          'company_stamp',
+          JSON.stringify({
+            name: stampFileName.value,
+            data: stampFileBlob.value,
+          })
+        )
+      }
+      stampData.append('is_company_stamp_removed', String(isCompanyStampRemoved.value))
+
+      await companyStore.updateCompanyStamp(stampData)
+      stampFileBlob.value = null
+      isCompanyStampRemoved.value = false
+    }
   }
 
   isSaving.value = false
@@ -167,6 +212,19 @@ async function updateCompanyData(): Promise<void> {
             base64
             @change="onFileInputChange"
             @remove="onFileInputRemove"
+          />
+        </BaseInputGroup>
+
+        <BaseInputGroup
+          :label="$t('settings.company_info.company_stamp')"
+          :help-text="$t('settings.company_info.company_stamp_help')"
+        >
+          <BaseFileUploader
+            v-model="previewStamp"
+            base64
+            accept="image/png,image/jpeg"
+            @change="onStampInputChange"
+            @remove="onStampInputRemove"
           />
         </BaseInputGroup>
       </BaseInputGrid>
