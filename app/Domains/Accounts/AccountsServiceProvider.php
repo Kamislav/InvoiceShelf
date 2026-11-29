@@ -8,6 +8,7 @@ use App\Adapters\Accounts\EloquentCompanyDataPurger;
 use App\Adapters\Accounts\EloquentMemberReferencesCleaner;
 use App\Adapters\Accounts\LaravelCompanyInvitationSender;
 use App\Adapters\Accounts\MediaLibraryCompanyLogoManager;
+use App\Adapters\Accounts\MediaLibraryCompanyStampManager;
 use App\Adapters\Accounts\MediaLibraryUserAvatarManager;
 use App\Adapters\Accounts\ModuleAwareAbilityCatalog;
 use App\Domains\Accounts\Application\OAuth\OAuthServer;
@@ -23,6 +24,7 @@ use App\Domains\Accounts\Contracts\CompanyDataPurger;
 use App\Domains\Accounts\Contracts\CompanyDefaultsProvisioner;
 use App\Domains\Accounts\Contracts\CompanyInvitationSender;
 use App\Domains\Accounts\Contracts\CompanyLogoManager;
+use App\Domains\Accounts\Contracts\CompanyStampManager;
 use App\Domains\Accounts\Contracts\MemberReferencesCleaner;
 use App\Domains\Accounts\Contracts\UserAvatarManager;
 use App\Domains\Accounts\Listeners\ApplyRolePresetDefaults;
@@ -54,6 +56,7 @@ class AccountsServiceProvider extends ServiceProvider
         $this->app->bind(CompanyDefaultsProvisioner::class, EloquentBusinessDefaultsProvisioner::class);
         $this->app->bind(CompanyInvitationSender::class, LaravelCompanyInvitationSender::class);
         $this->app->bind(CompanyLogoManager::class, MediaLibraryCompanyLogoManager::class);
+        $this->app->bind(CompanyStampManager::class, MediaLibraryCompanyStampManager::class);
         $this->app->bind(MemberReferencesCleaner::class, EloquentMemberReferencesCleaner::class);
         $this->app->bind(UserAvatarManager::class, MediaLibraryUserAvatarManager::class);
 

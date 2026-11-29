@@ -1433,6 +1433,8 @@
       "tax_id": "Identifikační číslo osoby (IČO)",
       "vat_id": "Daňové identifikační číslo (DIČ)",
       "company_logo": "Logo společnosti",
+      "company_stamp": "Razítko a podpis",
+      "company_stamp_help": "Obrázek razítka a podpisu, který se tiskne do pole pro podpis u šablon faktur, které ho mají (např. faktura-cz). Nejlépe vypadá PNG s průhledným pozadím.",
       "section_description": "Informace o vaší společnosti, která bude zobrazena na fakturách, odhadech a dalších dokladech vytvořených v InvoiceShelfu.",
       "phone": "Telefon",
       "country": "Země",

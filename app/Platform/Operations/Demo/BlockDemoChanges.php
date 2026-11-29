@@ -42,6 +42,7 @@ class BlockDemoChanges
         'POST' => [
             'api/v1/me/upload-avatar',
             'api/v1/company/upload-logo',
+            'api/v1/company/upload-stamp',
             'api/v1/companies',
             'api/v1/companies/delete',
             'api/v1/transfer/ownership/{user}',

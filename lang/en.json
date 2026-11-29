@@ -1443,6 +1443,8 @@
       "tax_id": "Tax Identification Number",
       "vat_id": "VAT Identification Number",
       "company_logo": "Company Logo",
+      "company_stamp": "Company Stamp",
+      "company_stamp_help": "Stamp and signature image printed in the signature box of invoice templates that have one, such as faktura-cz. A PNG with a transparent background looks best.",
       "section_description": "Information about your company that will be displayed on invoices, estimates and other documents created by InvoiceShelf.",
       "phone": "Phone",
       "country": "Country",

@@ -33,6 +33,7 @@ class CompanyResource extends JsonResource
             'tax_id' => $company->tax_id,
             'logo' => $company->logo,
             'logo_path' => $company->logo_path,
+            'stamp' => $company->stamp,
             'unique_hash' => $company->unique_hash,
             'owner_id' => $company->owner_id,
             'slug' => $company->slug,
