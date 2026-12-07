@@ -95,6 +95,15 @@ test('a stamp has to be a png or jpeg image', function () {
     uploadStamp($gif, 'stamp.gif')->assertUnprocessable()->assertJsonValidationErrors('company_stamp');
 });
 
+test('a stamp sent under a name a browser would run as a page is refused', function (string $name) {
+    // GHSA-fh4r: a valid PNG named like a page must never land on the public disk under that name.
+    uploadStamp(solidPngDataUri(0, 0, 0), $name)
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('company_stamp');
+
+    expect($this->company->fresh()->getFirstMedia('stamp'))->toBeNull();
+})->with(['stamp.html', 'stamp.svg', 'stamp.png.php']);
+
 test('the template prints the company stamp and not the user avatar', function () {
     $stamp = solidPngDataUri(200, 0, 0);
     $avatar = solidPngDataUri(0, 0, 200);
