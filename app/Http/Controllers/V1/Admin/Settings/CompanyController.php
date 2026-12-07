@@ -138,6 +138,7 @@ class CompanyController extends Controller
             $user->clearMediaCollection('admin_avatar');
 
             $user->addMediaFromRequest('admin_avatar')
+                ->usingFileName(SafeFileName::forUpload($request->file('admin_avatar')))
                 ->toMediaCollection('admin_avatar');
         }
 

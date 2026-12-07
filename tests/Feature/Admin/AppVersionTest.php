@@ -27,11 +27,11 @@ beforeEach(function () {
 });
 
 it('returns the fork version from settings on the app version endpoint', function () {
-    Setting::setSetting('version', '2.4.8.1');
+    Setting::setSetting('version', InstallUtils::getFileVersion().'.1');
 
     getJson('/api/v1/app/version')
         ->assertOk()
-        ->assertJson(['version' => '2.4.8.1']);
+        ->assertJson(['version' => InstallUtils::getFileVersion().'.1']);
 });
 
 it('falls back to version.md on the app version endpoint when the setting is stale', function () {
@@ -43,7 +43,7 @@ it('falls back to version.md on the app version endpoint when the setting is sta
 });
 
 it('passes the full fork version through the update check', function () {
-    Setting::setSetting('version', '2.4.8.1');
+    Setting::setSetting('version', InstallUtils::getFileVersion().'.1');
 
     $history = [];
     $mock = new MockHandler([
@@ -65,6 +65,6 @@ it('passes the full fork version through the update check', function () {
 
     expect($history)->toHaveCount(1);
     expect((string) $history[0]['request']->getUri())
-        ->toContain('releases/update-check/2.4.8.1')
+        ->toContain('releases/update-check/'.InstallUtils::getFileVersion().'.1')
         ->toContain('channel=stable');
 });

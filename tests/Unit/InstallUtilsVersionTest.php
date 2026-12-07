@@ -4,9 +4,9 @@ use App\Models\Setting;
 use App\Space\InstallUtils;
 
 it('uses the fork build number from settings when it starts with version.md', function () {
-    Setting::setSetting('version', '2.4.8.1');
+    Setting::setSetting('version', InstallUtils::getFileVersion().'.1');
 
-    expect(InstallUtils::getCurrentVersion())->toBe('2.4.8.1');
+    expect(InstallUtils::getCurrentVersion())->toBe(InstallUtils::getFileVersion().'.1');
 });
 
 it('uses settings.version when it matches version.md exactly', function () {
@@ -31,6 +31,6 @@ it('falls back to version.md when the setting is stale or unrelated', function (
     Setting::setSetting('version', '3.0.0');
     expect(InstallUtils::getCurrentVersion())->toBe($fileVersion);
 
-    Setting::setSetting('version', '2.4.80');
+    Setting::setSetting('version', InstallUtils::getFileVersion().'0');
     expect(InstallUtils::getCurrentVersion())->toBe($fileVersion);
 });
