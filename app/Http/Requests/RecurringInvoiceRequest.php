@@ -117,9 +117,9 @@ class RecurringInvoiceRequest extends FormRequest
         // that is still ahead, in the company's time zone. Counting from the
         // start date put an edited schedule's next run back in the past, and
         // recurring-invoices:generate bills any run that is in the past.
-        $nextInvoiceAt = RecurringInvoice::getNextInvoiceDate(
+        $nextInvoiceAt = RecurringInvoice::nextRunForStart(
             $this->frequency,
-            RecurringInvoice::runCountsFrom($this->starts_at),
+            $this->starts_at,
             CompanySetting::getSetting('time_zone', $this->header('company')) ?: null
         );
 

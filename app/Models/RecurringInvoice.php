@@ -297,7 +297,7 @@ class RecurringInvoice extends Model
      */
     public function generateInvoice()
     {
-        if (Carbon::now()->lessThan($this->starts_at)) {
+        if (! $this->hasStarted()) {
             return null;
         }
 
@@ -331,7 +331,36 @@ class RecurringInvoice extends Model
             $this->updateNextInvoiceDate();
         }
 
+        if ($invoice) {
+            $this->completeIfLimitReached();
+        }
+
         return $invoice;
+    }
+
+    /**
+     * Retire the schedule once the invoice just billed was its last allowed
+     * one: its count is used up, or its next run falls after its end date.
+     *
+     * The limit used to be checked only before billing, so a schedule limited
+     * to one invoice stayed active, with its next run moved on, until that
+     * next run came and was refused.
+     */
+    public function completeIfLimitReached(): void
+    {
+        $reached = match ($this->limit_by) {
+            self::COUNT => Invoice::where('recurring_invoice_id', $this->id)->count() >= (int) $this->limit_count,
+            self::DATE => $this->limit_date !== null
+                && $this->next_invoice_at !== null
+                && Carbon::parse($this->next_invoice_at, config('app.timezone', 'UTC'))
+                    ->setTimezone($this->companyTimeZone() ?: config('app.timezone', 'UTC'))
+                    ->toDateString() > substr((string) $this->limit_date, 0, 10),
+            default => false,
+        };
+
+        if ($reached && $this->status !== self::COMPLETED) {
+            $this->markStatusAsCompleted();
+        }
     }
 
     /**
@@ -361,7 +390,7 @@ class RecurringInvoice extends Model
 
             // Not started, or nothing owed: a stale date. Recount it rather
             // than leave the schedule due on every run.
-            if (Carbon::now()->lessThan($schedule->starts_at) || ! $schedule->owesLatestOccurrence()) {
+            if (! $schedule->hasStarted() || ! $schedule->owesLatestOccurrence()) {
                 $schedule->updateNextInvoiceDate();
 
                 return null;
@@ -524,12 +553,12 @@ class RecurringInvoice extends Model
      * owning company's where one is known, because that is the zone the
      * scheduler itself uses. The answer comes back in the application's zone.
      */
-    public static function getNextInvoiceDate($frequency, $from, $timezone = null)
+    public static function getNextInvoiceDate($frequency, $from, $timezone = null, bool $allowCurrentDate = false)
     {
         $appZone = config('app.timezone', 'UTC');
         $zone = $timezone ?: $appZone;
 
-        $next = (new Cron\CronExpression($frequency))->getNextRunDate($from, 0, false, $zone);
+        $next = (new Cron\CronExpression($frequency))->getNextRunDate($from, 0, $allowCurrentDate, $zone);
 
         return Carbon::instance($next)->setTimezone($appZone)->format('Y-m-d H:i:s');
     }
@@ -545,11 +574,16 @@ class RecurringInvoice extends Model
      */
     public function updateNextInvoiceDate()
     {
-        $this->next_invoice_at = self::getNextInvoiceDate(
-            $this->frequency,
-            $this->nextRunCountsFrom(),
-            $this->companyTimeZone()
-        );
+        $timezone = $this->companyTimeZone();
+        $start = self::startDayBeginsAt($this->starts_at, $timezone);
+
+        // A schedule that has not started yet keeps the first run on or after
+        // its start day. Once it has started, the next run is strictly after
+        // now: counting from the start day again would pin it to the run just
+        // billed.
+        $this->next_invoice_at = $start && $start->greaterThan(Carbon::now())
+            ? self::getNextInvoiceDate($this->frequency, $start, $timezone, true)
+            : self::getNextInvoiceDate($this->frequency, Carbon::now()->format('Y-m-d H:i:s'), $timezone);
 
         $this->save();
     }
@@ -575,6 +609,66 @@ class RecurringInvoice extends Model
         }
 
         return $moment->format('Y-m-d H:i:s');
+    }
+
+    /**
+     * The next run of a schedule that is being saved or previewed.
+     *
+     * The form sends the start as a calendar date, stored as midnight in the
+     * application's zone. That is a day in the company's calendar, so the
+     * first run is the first occurrence on or after the start of that day
+     * where the company is. Counting strictly after the stored midnight
+     * skipped an occurrence at the start of the company's start day whenever
+     * the company is ahead of the application's zone: a monthly schedule
+     * starting on 1 December in Europe/Prague first ran on 1 January.
+     *
+     * A start day that has already begun counts from now, strictly after it,
+     * as before, so saving a schedule never makes a past occurrence due.
+     */
+    public static function nextRunForStart($frequency, $startsAt, ?string $timezone = null): string
+    {
+        $now = Carbon::now();
+        $start = self::startDayBeginsAt($startsAt, $timezone);
+
+        if ($start && $start->greaterThanOrEqualTo($now)) {
+            return self::getNextInvoiceDate($frequency, $start, $timezone, true);
+        }
+
+        // Strictly after now, but not before a stored start that is still ahead.
+        return self::getNextInvoiceDate($frequency, self::runCountsFrom($startsAt), $timezone);
+    }
+
+    /**
+     * The start of the schedule's start date where the company is, in the
+     * application's zone. The date is the one the form sent, the date part of
+     * the stored value.
+     */
+    public static function startDayBeginsAt($startsAt, ?string $timezone = null): ?Carbon
+    {
+        if ($startsAt === null || $startsAt === '') {
+            return null;
+        }
+
+        $appZone = config('app.timezone', 'UTC');
+        $stored = Carbon::parse($startsAt, $appZone)->setTimezone($appZone);
+
+        // A stored time other than midnight was not set as a plain date, so it
+        // is a moment of its own and is not moved to the company's midnight.
+        if (! $stored->isStartOfDay()) {
+            return $stored;
+        }
+
+        return Carbon::createFromFormat('!Y-m-d', $stored->toDateString(), $timezone ?: $appZone)->setTimezone($appZone);
+    }
+
+    /**
+     * Whether the schedule's start day has begun where the company is.
+     */
+    public function hasStarted(): bool
+    {
+        $start = self::startDayBeginsAt($this->starts_at, $this->companyTimeZone());
+
+        return $start === null || Carbon::now()->greaterThanOrEqualTo($start);
     }
 
     /**
