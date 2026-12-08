@@ -12,9 +12,9 @@ class RecurringInvoiceFrequencyController extends Controller
     public function __invoke(Request $request)
     {
         // The same date saving the schedule will store.
-        $nextInvoiceAt = RecurringInvoice::getNextInvoiceDate(
+        $nextInvoiceAt = RecurringInvoice::nextRunForStart(
             $request->frequency,
-            RecurringInvoice::runCountsFrom($request->starts_at),
+            $request->starts_at,
             CompanySetting::getSetting('time_zone', $request->header('company')) ?: null
         );
 
