@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Http\Requests\RecurringInvoiceRequest;
+use App\Services\CompanyMailConfigService;
 use App\Services\SerialNumberFormatter;
 use App\Support\DocumentTotals;
 use App\Support\MoneyConversion;
@@ -497,7 +498,7 @@ class RecurringInvoice extends Model
 
         $data = [
             'body' => CompanySetting::getSetting('invoice_mail_body', $this->company_id),
-            'from' => config('mail.from.address'),
+            'from' => app(CompanyMailConfigService::class)->sender($this->company_id)['from_mail'],
             'to' => $this->customer->email,
             'subject' => trans('invoices')['new_invoice'],
             'invoice' => $invoice->toArray(),
