@@ -120,8 +120,8 @@ test('saving a schedule works out its first run in the company time zone', funct
     $this->putJson('/api/v1/recurring-invoices/'.$schedule->id, recurringInvoicePayload($schedule, ['starts_at' => '2026-06-20']))
         ->assertSuccessful();
 
-    // Midnight on 21 June in Skopje, not in UTC.
-    expect($schedule->fresh()->next_invoice_at)->toBe('2026-06-20 22:00:00');
+    // Midnight on 20 June, the start day, in Skopje, not in UTC.
+    expect($schedule->fresh()->next_invoice_at)->toBe('2026-06-19 22:00:00');
 });
 
 test('a schedule shows its next invoice date as the day where the company is', function () {
@@ -179,7 +179,7 @@ test('a start date is read as that day where the company is', function () {
 
     $this->getJson('/api/v1/recurring-invoice-frequency?frequency=0 0 * * *&starts_at=2026-09-30')
         ->assertOk()
-        ->assertJsonPath('upcoming.0', '2026-10-01');
+        ->assertJsonPath('upcoming.0', '2026-09-30');
 });
 
 test('a daily invoice at a time the clocks repeat is sent once that day', function () {
@@ -200,8 +200,8 @@ test('every 2 weeks previews and generates invoices every 14 days from the start
 
     $this->getJson('/api/v1/recurring-invoice-frequency?frequency=@every 14d&starts_at=2026-10-26')
         ->assertOk()
-        ->assertJsonPath('next_invoice_at', '2026-11-08 23:00:00')
-        ->assertJsonPath('upcoming', ['2026-11-09', '2026-11-23', '2026-12-07', '2026-12-21', '2027-01-04']);
+        ->assertJsonPath('next_invoice_at', '2026-10-25 23:00:00')
+        ->assertJsonPath('upcoming', ['2026-10-26', '2026-11-09', '2026-11-23', '2026-12-07', '2026-12-21']);
 
     $schedule = scheduledInvoice($this->companyId, [
         'frequency' => '0 0 1 * *',
@@ -214,15 +214,15 @@ test('every 2 weeks previews and generates invoices every 14 days from the start
         'starts_at' => '2026-10-26',
     ]))->assertSuccessful();
 
-    expect($schedule->fresh()->next_invoice_at)->toBe('2026-11-08 23:00:00');
+    expect($schedule->fresh()->next_invoice_at)->toBe('2026-10-25 23:00:00');
 
-    foreach (['2026-11-09', '2026-11-23', '2026-12-07', '2026-12-21', '2027-01-04'] as $expectedDate) {
+    foreach (['2026-10-26', '2026-11-09', '2026-11-23', '2026-12-07', '2026-12-21'] as $expectedDate) {
         Carbon::setTestNow($expectedDate.' 08:00:00');
         artisan('recurring-invoices:generate')->assertSuccessful();
     }
 
     expect(Invoice::query()->where('recurring_invoice_id', $schedule->id)->orderBy('invoice_date')->pluck('invoice_date')->all())
-        ->toBe(['2026-11-09', '2026-11-23', '2026-12-07', '2026-12-21', '2027-01-04']);
+        ->toBe(['2026-10-26', '2026-11-09', '2026-11-23', '2026-12-07', '2026-12-21']);
 });
 
 test('a missed every 2 weeks schedule sends one invoice for the latest 14-day step', function () {
@@ -264,7 +264,7 @@ test('changing a started schedule to every 2 weeks keeps it on the days its prev
     // Today is 15 June; the 14-day steps from 20 May fall on 3 and 17 June.
     $preview = $this->getJson('/api/v1/recurring-invoice-frequency?frequency=@every 14d&starts_at=2026-05-20')
         ->assertOk()
-        ->assertJsonPath('upcoming', ['2026-06-03', '2026-06-17', '2026-07-01', '2026-07-15', '2026-07-29'])
+        ->assertJsonPath('upcoming', ['2026-06-17', '2026-07-01', '2026-07-15', '2026-07-29', '2026-08-12'])
         ->json('upcoming');
 
     $schedule = scheduledInvoice($this->companyId, [

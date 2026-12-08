@@ -14,6 +14,7 @@ use App\Support\Recurrence\Cadence;
 use App\Support\Recurrence\RecurringSchedule;
 use App\Support\SafeOrderBy;
 use Carbon\Carbon;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -416,6 +417,55 @@ class RecurringInvoice extends Model implements RecurringSchedule
         }
 
         return $moment->format('Y-m-d H:i:s');
+    }
+
+    /**
+     * The next run of a schedule that is being saved or previewed.
+     *
+     * The form sends the start as a calendar date, stored as midnight in the
+     * application's zone. That is a day in the company's calendar, so the
+     * first run is the first occurrence on or after the start of that day
+     * where the company is. Counting strictly after the start skipped an
+     * occurrence at the start of the company's start day: a monthly schedule
+     * starting on 1 December in Europe/Prague first ran on 1 January.
+     *
+     * A start day that has already begun counts from now, strictly after it,
+     * so saving a schedule never makes a past occurrence due.
+     */
+    public static function nextRunForStart(string $frequency, mixed $startsAt, ?string $timezone = null): string
+    {
+        $zone = $timezone ?: config('app.timezone', 'UTC');
+        $now = CarbonImmutable::now(config('app.timezone', 'UTC'));
+        $start = self::startDayBeginsAt($startsAt, $zone);
+        $startDate = $startsAt ? substr((string) $startsAt, 0, 10) : null;
+
+        $next = $start && $start->greaterThanOrEqualTo($now)
+            ? Cadence::onOrAfter($frequency, $start, $zone, $startDate)
+            : Cadence::next($frequency, $now, $zone, $startDate);
+
+        return $next->setTimezone(config('app.timezone', 'UTC'))->format('Y-m-d H:i:s');
+    }
+
+    /**
+     * The start of the schedule's start date where the company is, in the
+     * application's zone. A stored time other than midnight was not set as a
+     * plain date, so it is a moment of its own.
+     */
+    public static function startDayBeginsAt(mixed $startsAt, ?string $timezone = null): ?CarbonImmutable
+    {
+        if ($startsAt === null || $startsAt === '') {
+            return null;
+        }
+
+        $appZone = config('app.timezone', 'UTC');
+        $stored = CarbonImmutable::parse($startsAt, $appZone)->setTimezone($appZone);
+
+        if (! $stored->isStartOfDay()) {
+            return $stored;
+        }
+
+        return CarbonImmutable::createFromFormat('!Y-m-d', $stored->toDateString(), $timezone ?: $appZone)
+            ->setTimezone($appZone);
     }
 
     /**

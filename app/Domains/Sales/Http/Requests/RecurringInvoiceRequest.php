@@ -176,11 +176,10 @@ class RecurringInvoiceRequest extends FormRequest
         $rate = $companyCurrency != $submittedCurrency ? $this->exchange_rate : 1;
         $contactCurrency = Customer::find($this->customer_id)->currency_id;
 
-        $nextRun = RecurringInvoice::getNextInvoiceDate(
+        $nextRun = RecurringInvoice::nextRunForStart(
             $this->frequency,
             $this->starts_at,
             CompanySetting::timeZone($company),
-            substr((string) $this->starts_at, 0, 10),
         );
 
         $perItemTax = CompanySetting::getSetting('tax_per_item', $company) ?? 'NO';
