@@ -12,6 +12,7 @@ use App\Domains\Sales\Events\RecurringInvoiceFailed;
 use App\Domains\Sales\Events\RecurringInvoiceGenerated;
 use App\Domains\Sales\Models\Invoice;
 use App\Domains\Sales\Models\RecurringInvoice;
+use App\Platform\Mail\Contracts\MailConfigurator;
 use App\Support\MoneyConversion;
 use App\Support\PublicToken;
 use App\Support\Recurrence\Cadence;
@@ -381,7 +382,7 @@ class RecurringInvoiceService
 
             $this->invoiceService->send($invoice, [
                 'body' => CompanySetting::getSetting('invoice_mail_body', $recurringInvoice->company_id),
-                'from' => config('mail.from.address'),
+                'from' => app(MailConfigurator::class)->getDefaultConfig($recurringInvoice->company_id)['from_mail'],
                 'to' => $customer->email,
                 'subject' => trans('invoices')['new_invoice'],
                 'invoice' => $invoice->toArray(),
