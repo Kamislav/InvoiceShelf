@@ -93,11 +93,10 @@ class RecurringInvoiceService
         $recurringInvoice->last_error = null;
 
         if ($cadenceChanged) {
-            $recurringInvoice->next_invoice_at = RecurringInvoice::getNextInvoiceDate(
+            $recurringInvoice->next_invoice_at = RecurringInvoice::nextRunForStart(
                 $recurringInvoice->frequency,
-                $recurringInvoice->nextRunCountsFrom(),
+                $recurringInvoice->starts_at,
                 $recurringInvoice->companyTimeZone(),
-                $recurringInvoice->startDate(),
             );
         }
 

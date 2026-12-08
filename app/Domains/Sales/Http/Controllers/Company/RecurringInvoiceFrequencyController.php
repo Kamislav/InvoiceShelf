@@ -4,8 +4,10 @@ namespace App\Domains\Sales\Http\Controllers\Company;
 
 use App\Domains\Accounts\Models\CompanySetting;
 use App\Domains\Sales\Http\Requests\RecurrenceFrequencyRequest;
+use App\Domains\Sales\Models\RecurringInvoice;
 use App\Platform\Http\Controller;
 use App\Support\Recurrence\Cadence;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 
 /**
@@ -27,13 +29,29 @@ class RecurringInvoiceFrequencyController extends Controller
     {
         $timezone = CompanySetting::timeZone($request->header('company'));
         $startsAt = $request->validated('starts_at');
+        $frequency = $request->validated('frequency');
+        $startDate = $startsAt ? substr((string) $startsAt, 0, 10) : null;
+
         $upcoming = Cadence::upcoming(
-            $request->validated('frequency'),
+            $frequency,
             $startsAt ?? now(),
             $timezone,
             inclusive: $request->boolean('inclusive'),
-            startDate: $startsAt ? substr((string) $startsAt, 0, 10) : null,
+            startDate: $startDate,
         );
+
+        // The recurring invoice form does not ask for an inclusive preview, but
+        // saving the schedule counts its first run on or after its start day.
+        // Show the date saving will store.
+        if ($startsAt && ! $request->boolean('inclusive')) {
+            $first = CarbonImmutable::parse(RecurringInvoice::nextRunForStart($frequency, $startsAt, $timezone), config('app.timezone', 'UTC'));
+            $upcoming = [$first];
+
+            for ($i = 1; $i < 5; $i++) {
+                $first = Cadence::next($frequency, $first, $timezone, $startDate);
+                $upcoming[] = $first;
+            }
+        }
 
         return response()->json([
             'success' => true,
